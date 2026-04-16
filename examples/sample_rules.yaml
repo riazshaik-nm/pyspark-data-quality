@@ -1,0 +1,61 @@
+validations:
+  - table: orders
+    checks:
+      - type: not_null
+        columns: [order_id, customer_id, order_date]
+
+      - type: unique
+        column: order_id
+
+      - type: accepted_values
+        column: status
+        values: [pending, shipped, delivered, cancelled]
+
+      - type: min_value
+        column: total_amount
+        value: 0
+
+      - type: max_value
+        column: total_amount
+        value: 100000
+
+      - type: row_count
+        min: 100
+        max: 10000000
+
+      - type: regex_match
+        column: order_id
+        pattern: "^ORD-[0-9]{6}$"
+
+      - type: freshness
+        column: order_date
+        max_hours: 48
+
+  - table: customers
+    checks:
+      - type: not_null
+        columns: [customer_id, email]
+
+      - type: unique
+        column: customer_id
+
+      - type: regex_match
+        column: email
+        pattern: "^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+$"
+
+      - type: distributional_drift
+        column: lifetime_value
+        expected_mean: 500
+        expected_stddev: 150
+        tolerance: 0.25
+
+  - table: order_items
+    checks:
+      - type: referential_integrity
+        column: order_id
+        reference_table: orders
+        reference_column: order_id
+
+      - type: min_value
+        column: quantity
+        value: 1

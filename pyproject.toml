@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyspark-data-quality"
+version = "0.1.0"
+description = "Declarative, YAML-driven data quality validation for PySpark DataFrames"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [
+    {name = "Riaz Shaik", email = "riazshaik712@gmail.com"},
+]
+keywords = ["pyspark", "data-quality", "validation", "data-engineering", "spark"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Database",
+]
+dependencies = [
+    "pyspark>=3.3",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/riazshaik-nm/pyspark-data-quality"
+Repository = "https://github.com/riazshaik-nm/pyspark-data-quality"
+Issues = "https://github.com/riazshaik-nm/pyspark-data-quality/issues"
+
+[tool.setuptools.packages.find]
+include = ["pyspark_dq*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
