@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Buddy Copilot v2 — hybrid Q&A search, streaming LLM answers, OpenAI & Groq." />
+  <title>Buddy Copilot · Hybrid local copilot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050508;
+      --surface: #0c0e14;
+      --border: #1e2433;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #3dff8c;
+      --accent-dim: #22c55e;
+      --cyan: #58a6ff;
+      --violet: #a371f7;
+      --glow: rgba(61, 255, 140, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Outfit", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+    .host-strip {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      text-align: center;
+      padding: 10px 20px;
+      background: rgba(88, 166, 255, 0.07);
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .host-strip a { color: var(--cyan); text-decoration: none; }
+    .host-strip a:hover { text-decoration: underline; }
+    .host-strip strong { color: var(--text); font-weight: 600; }
+    .noise {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      z-index: 0;
+    }
+    .orb {
+      position: fixed;
+      width: 70vmax;
+      height: 70vmax;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb-a { top: -20%; right: -15%; background: radial-gradient(circle, #1a4d2e 0%, transparent 70%); }
+    .orb-b { bottom: -25%; left: -20%; background: radial-gradient(circle, #1e3a5f 0%, transparent 70%); }
+    .wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 0 48px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand span.dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 20px var(--accent);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      50% { opacity: 0.6; transform: scale(0.95); }
+    }
+    .nav-links { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .btn-gh {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #21262d, #161b22);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-decoration: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .btn-gh:hover {
+      border-color: var(--accent-dim);
+      box-shadow: 0 0 24px var(--glow);
+    }
+    .hero {
+      padding: 56px 0 48px;
+      text-align: center;
+    }
+    .pill {
+      display: inline-block;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      border: 1px solid rgba(88, 166, 255, 0.35);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+      background: rgba(88, 166, 255, 0.06);
+    }
+    h1 {
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, #fff 0%, #a3a8b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-lead {
+      font-size: 1.15rem;
+      color: var(--muted);
+      max-width: 560px;
+      margin: 0 auto 28px;
+      font-weight: 400;
+    }
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 40px;
+    }
+    .btn-primary {
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 26px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent-dim), #15803d);
+      color: #020617;
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 24px rgba(34, 197, 94, 0.25);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 32px rgba(34, 197, 94, 0.35);
+    }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      padding: 14px 22px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      background: var(--surface);
+      transition: border-color 0.15s;
+    }
+    .btn-ghost:hover { border-color: var(--muted); }
+    .stack {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 20px;
+    }
+    .stack span { opacity: 0.85; }
+    .stack strong { color: var(--accent-dim); font-weight: 500; }
+    .panels-preview {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      max-width: 720px;
+      margin: 0 auto;
+      text-align: left;
+    }
+    @media (max-width: 640px) { .panels-preview { grid-template-columns: 1fr; } }
+    .mock {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.45);
+    }
+    .mock-h {
+      padding: 10px 14px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+    }
+    .mock-h.qa { color: var(--cyan); background: rgba(88, 166, 255, 0.06); }
+    .mock-h.llm { color: var(--accent); background: rgba(34, 197, 94, 0.06); }
+    .mock-b {
+      padding: 16px 14px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      line-height: 1.65;
+      color: #c9d1d9;
+      min-height: 120px;
+    }
+    .mock-b em { color: var(--muted); font-style: normal; }
+    section { padding: 48px 0; }
+    section h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+    section .sub {
+      color: var(--muted);
+      margin-bottom: 28px;
+      font-size: 0.95rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--cyan), var(--accent), var(--violet));
+      opacity: 0.85;
+    }
+    .card:hover {
+      border-color: #30363d;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+    }
+    .card-icon {
+      font-size: 1.5rem;
+      margin-bottom: 12px;
+      filter: grayscale(0.2);
+    }
+    .card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+    .card p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .terminal {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.75rem;
+      background: #010409;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      color: #7ee787;
+      overflow-x: auto;
+      line-height: 1.7;
+    }
+    .terminal .c { color: var(--muted); }
+    .terminal .k { color: #79c0ff; }
+    footer {
+      margin-top: 48px;
+      padding-top: 32px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    footer a { color: var(--cyan); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="host-strip">
+    <strong>GitHub Pages</strong> on this public repo ·
+    <a href="https://github.com/riazshaik-nm/pyspark-data-quality">pyspark-data-quality</a> (PySpark DQ library — see README there) ·
+    Buddy source: <a href="https://github.com/riazshaik-nm/buddy-pilot">buddy-pilot</a>
+  </div>
+  <div class="noise" aria-hidden="true"></div>
+  <div class="orb orb-a" aria-hidden="true"></div>
+  <div class="orb orb-b" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <nav>
+      <div class="brand"><span class="dot" aria-hidden="true"></span> Buddy Copilot</div>
+      <div class="nav-links">
+        <a href="#stack">Stack</a>
+        <a href="#features">Features</a>
+        <a href="https://github.com/riazshaik-nm/buddy-pilot" class="btn-gh" target="_blank" rel="noopener noreferrer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+          Source
+        </a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <p class="pill">Local-first · Private · v2</p>
+      <h1>Your context,<br />two engines,<br />one stream.</h1>
+      <p class="hero-lead">
+        Buddy Copilot pairs a <strong style="color:#c9d1d9">curated Q&amp;A bank</strong> with <strong style="color:#c9d1d9">live LLM reasoning</strong>—split UI, SSE streaming, OpenAI or Groq. Built for deep prep, not generic chat.
+      </p>
+      <div class="hero-cta">
+        <a class="btn-primary" href="https://github.com/riazshaik-nm/buddy-pilot" target="_blank" rel="noopener noreferrer">
+          Open repo →
+        </a>
+        <a class="btn-ghost" href="#features">See what it does</a>
+      </div>
+      <p class="stack" id="stack">
+        <span><strong>Flask</strong> server</span>
+        <span>·</span>
+        <span><strong>FTS5</strong> + embeddings</span>
+        <span>·</span>
+        <span><strong>SSE</strong> streaming</span>
+        <span>·</span>
+        <span><strong>OpenAI</strong> / <strong>Groq</strong></span>
+      </p>
+    </header>
+
+    <div class="panels-preview" aria-label="UI preview">
+      <div class="mock">
+        <div class="mock-h qa">Q&amp;A bank hits</div>
+        <div class="mock-b">
+          <em>// matched bullets from your indexed bank</em><br />
+          • STAR layout for system design<br />
+          • Medallion vs star schema tradeoffs<br />
+          <span style="color:#58a6ff">source: qa_bank.json</span>
+        </div>
+      </div>
+      <div class="mock">
+        <div class="mock-h llm">LLM stream</div>
+        <div class="mock-b" style="color:#86efac">
+          ▸ tokens stream in real time…<br />
+          ▸ grounded on context + bank<br />
+          <span style="color:#64748b;font-size:0.65rem;display:block;margin-top:10px">BUDDY_FAST_MODE · context caps</span>
+        </div>
+      </div>
+    </div>
+
+    <section id="features">
+      <h2>What makes it tick</h2>
+      <p class="sub">Shipping in your repo: hybrid retrieval, operator-friendly toggles, env-only secrets.</p>
+      <div class="grid">
+        <article class="card">
+          <div class="card-icon">◇</div>
+          <h3>Hybrid search</h3>
+          <p>SQLite FTS5 plus embedding-friendly paths—fuse signals so the right prep snippets surface before the model speaks.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">⚡</div>
+          <h3>SSE streaming</h3>
+          <p>Answers arrive token-by-token; status dots and section timers keep the loop honest under load.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">⎘</div>
+          <h3>Split answer UI</h3>
+          <p>Bank-sourced bullets up top, synthesized LLM narrative below—same question, two lenses.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">🔐</div>
+          <h3>Secrets stay local</h3>
+          <p>API keys live in <code style="font-size:0.8em;color:#79c0ff">.env</code> only—never committed; tune models and providers via env.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="run">
+      <h2>Run it locally</h2>
+      <p class="sub">Python venv, install deps, point env at your keys—then <code style="color:#79c0ff">localhost:5050</code>.</p>
+      <div class="terminal">
+        <span class="c"># copy env template, add OPENAI_API_KEY or GROQ_API_KEY</span><br />
+        <span class="k">cp</span> .env.example .env && <span class="k">chmod</span> 600 .env<br />
+        <span class="k">python3</span> -m venv .venv && <span class="k">source</span> .venv/bin/activate<br />
+        <span class="k">pip</span> install -r requirements.txt<br />
+        <span class="k">python</span> server_v2.py<br />
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        <a href="https://github.com/riazshaik-nm/buddy-pilot">riazshaik-nm/buddy-pilot</a>
+        · Static preview on Pages; app runs locally.
+      </p>
+    </footer>
+  </div>
+</body>
+</html>

@@ -4,6 +4,8 @@
 
 Define your data quality rules in YAML. Run them against any PySpark DataFrame. Get a clean pass/fail report. No servers, no bloat — just a library.
 
+**GitHub Pages (static site in `docs/`):** [https://riazshaik-nm.github.io/pyspark-data-quality/](https://riazshaik-nm.github.io/pyspark-data-quality/) — currently hosts a **Buddy Copilot** marketing preview; **this library’s** API and usage are documented below and in `pyspark_dq/`.
+
 ---
 
 ## Why?
